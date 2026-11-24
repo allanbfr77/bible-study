@@ -1,0 +1,11 @@
+# Bíblias com direitos autorais — NUNCA versionar
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+node_modules/
+dist/
+dev-dist/
+.env*
+test-results/
+playwright-report/
+.superpowers/
