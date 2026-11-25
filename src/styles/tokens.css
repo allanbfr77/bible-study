@@ -1,0 +1,39 @@
+/* Direção visual escolhida: A · Pergaminho (ver docs/design/escolha-visual.md) */
+:root {
+  --bg: #FBF7EF;
+  --surface: #F3ECDF;
+  --text: #2B2118;
+  --text-muted: #6B5B4B;
+  --accent: #92400E;
+  --accent-soft: #92400E1f;
+  --on-accent: #FBF7EF;
+  --border: #E3D8C6;
+  --badge-text: #92400E;
+  --badge-consensus: #166534;
+  --badge-debated: #9a3412;
+  --badge-hypothesis: #5b21b6;
+  --danger: #b91c1c;
+  --font-reading: 'Crimson Pro', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --reading-size: 1.125rem;
+  --reading-line: 1.7;
+  --radius: 10px;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #1C1712;
+  --surface: #251F18;
+  --text: #EDE4D6;
+  --text-muted: #B5A792;
+  --accent: #E0A458;
+  --accent-soft: #E0A4582a;
+  --on-accent: #1C1712;
+  --border: #3A3127;
+  --badge-text: #E0A458;
+  --badge-consensus: #4ade80;
+  --badge-debated: #fbbf24;
+  --badge-hypothesis: #c4b5fd;
+  --danger: #f87171;
+  color-scheme: dark;
+}

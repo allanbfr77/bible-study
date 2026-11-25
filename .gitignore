@@ -9,3 +9,7 @@ dev-dist/
 test-results/
 playwright-report/
 .superpowers/
+e2e/.dist/
+e2e/.dist-update/
+e2e/.dist-original/
+tsconfig.tsbuildinfo
