@@ -95,9 +95,9 @@ describe('ChapterView', () => {
     const panel = await screen.findByRole('complementary', { name: 'Painel de estudo' });
     expect(within(panel).getByText('Contexto em preparação.')).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole('tab', { name: 'Minhas notas' }));
-    expect(within(panel).getByText('Disponível em breve.')).toBeInTheDocument();
+    expect(await within(panel).findByText('Nenhuma anotação neste capítulo.')).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole('tab', { name: 'Marcações' }));
-    expect(within(panel).getByText('Disponível em breve.')).toBeInTheDocument();
+    expect(within(panel).getByText('Nenhuma marcação neste capítulo.')).toBeInTheDocument();
   });
 });
 

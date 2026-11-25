@@ -3,9 +3,17 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { formatReference } from '../../bible/reference';
 import { useBible } from '../BibleContext';
 import { setLastPosition } from '../lastPosition';
-import { chapterPath, nextChapter, parseChapterParams, previousChapter } from './navigation';
+import { chapterPath, nextChapter, parseChapterParams, previousChapter } from '../../bible/navigation';
 import { ReadingSettings } from '../ReadingSettings';
+import { recordVisit } from '../../data/history';
+import { clearHighlight, setHighlight, toggleFavorite, useChapterMarks } from '../../data/marks';
+import { useChapterNotes } from '../../data/notes';
+import { setChapterRead, useIsChapterRead } from '../../data/reading';
+import { NoteEditor, type NoteTarget } from './NoteEditor';
+import { SelectionBar } from './SelectionBar';
 import { SidePanel } from './SidePanel';
+
+const EMPTY_SET: ReadonlySet<number> = new Set();
 import { BRACKET_NOTE, BRACKET_NOTE_ID, VerseText } from './VerseText';
 
 export function ChapterView() {
@@ -18,10 +26,46 @@ export function ChapterView() {
   const pos = parseChapterParams(params.bookId, params.chapter);
   const verses = pos ? bundle.books.find((b) => b.id === pos.bookId)?.chapters[pos.chapter - 1] : undefined;
   const highlighted = Number(search.get('v')) || null;
+  const chapterKey = pos ? `${pos.bookId}.${pos.chapter}` : '';
+  // A seleção pertence a um capítulo: ao trocar de capítulo ela deixa de valer automaticamente.
+  const [selection, setSelection] = useState<{ key: string; verses: Set<number> }>({ key: '', verses: new Set() });
+  const selected = selection.key === chapterKey ? selection.verses : EMPTY_SET;
+  const marks = useChapterMarks(pos?.bookId ?? 0, pos?.chapter ?? 0);
+
+  const clearSelection = () => setSelection({ key: '', verses: new Set() });
+  const toggleVerse = (n: number) =>
+    setSelection((s) => {
+      const verses = new Set(s.key === chapterKey ? s.verses : []);
+      if (verses.has(n)) verses.delete(n);
+      else verses.add(n);
+      return { key: chapterKey, verses };
+    });
+  const selectedKeys = () => [...selected].sort((a, b) => a - b).map((verse) => ({ bookId: pos!.bookId, chapter: pos!.chapter, verse }));
+  const act = (fn: () => Promise<void>) => {
+    clearSelection();
+    void fn();
+  };
+  const notes = useChapterNotes(pos?.bookId ?? 0, pos?.chapter ?? 0);
+  const isRead = useIsChapterRead(pos?.bookId ?? 0, pos?.chapter ?? 0);
+  const [noteTarget, setNoteTarget] = useState<NoteTarget | null>(null);
+  const openNote = (range: { verseStart: number; verseEnd: number }) => {
+    clearSelection();
+    if (pos) setNoteTarget({ bookId: pos.bookId, chapter: pos.chapter, ...range });
+  };
+  const versesWithNotes = new Set<number>();
+  for (const n of notes) for (let v = n.verseStart; v <= n.verseEnd; v++) versesWithNotes.add(v);
+
+  useEffect(() => {
+    if (selected.size === 0) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && clearSelection();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selected.size]);
 
   useEffect(() => {
     if (!pos || !verses) return;
     setLastPosition(pos);
+    void recordVisit(pos.bookId, pos.chapter);
     const target = highlighted ? document.getElementById(`v${highlighted}`) : null;
     if (target) target.scrollIntoView?.({ block: 'center' });
     else scrollRef.current?.scrollTo?.({ top: 0 });
@@ -65,23 +109,59 @@ export function ChapterView() {
         {settingsOpen && <ReadingSettings className="reader-settings" label="Ajustes de leitura" />}
         <p className="translation">Almeida Revista e Atualizada</p>
         <div className="verses">
-          {verses.map((text, i) => (
-            <p
-              key={i}
-              id={`v${i + 1}`}
-              data-testid={`verse-${i + 1}`}
-              className={highlighted === i + 1 ? 'verse highlight' : 'verse'}
-            >
-              <sup className="vn">{i + 1}</sup>
-              <VerseText text={text} />
-            </p>
-          ))}
+          {verses.map((text, i) => {
+            const n = i + 1;
+            const isSelected = selected.has(n);
+            const color = marks.highlights.get(n);
+            return (
+              <p
+                key={i}
+                id={`v${n}`}
+                data-testid={`verse-${n}`}
+                className={highlighted === n ? 'verse highlight' : 'verse'}
+                data-highlight={color}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSelected}
+                onClick={() => toggleVerse(n)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleVerse(n);
+                  }
+                }}
+              >
+                <sup className="vn">{n}</sup>
+                {versesWithNotes.has(n) && (
+                  <span className="verse-icon" role="img" aria-label="Tem anotação">
+                    ✎
+                  </span>
+                )}
+                {marks.favorites.has(n) && (
+                  <span className="verse-icon" role="img" aria-label="Favorito">
+                    ★
+                  </span>
+                )}
+                <VerseText text={text} />
+              </p>
+            );
+          })}
         </div>
         {hasBrackets && (
           <p id={BRACKET_NOTE_ID} className="bracket-footnote">
             {BRACKET_NOTE}
           </p>
         )}
+        <div className="read-toggle">
+          <button
+            type="button"
+            className={isRead ? 'btn read-done' : 'btn primary'}
+            aria-pressed={isRead}
+            onClick={() => void setChapterRead(pos.bookId, pos.chapter, !isRead)}
+          >
+            {isRead ? 'Lido ✓' : 'Marcar como lido'}
+          </button>
+        </div>
         <nav className="chapter-nav" aria-label="Capítulos">
           {prev ? (
             <Link className="btn" to={chapterPath(prev)}>
@@ -96,8 +176,26 @@ export function ChapterView() {
             </Link>
           )}
         </nav>
+        {selected.size > 0 && (
+          <SelectionBar
+            count={selected.size}
+            onColor={(c) => act(() => setHighlight(selectedKeys(), c))}
+            onClearColor={() => act(() => clearHighlight(selectedKeys()))}
+            onFavorite={() => act(() => toggleFavorite(selectedKeys()))}
+            onAddNote={() => openNote({ verseStart: Math.min(...selected), verseEnd: Math.max(...selected) })}
+            onCancel={clearSelection}
+          />
+        )}
       </main>
-      <SidePanel open={panelOpen} onClose={() => setPanelOpen(false)} />
+      <SidePanel
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        chapter={pos.chapter}
+        notes={notes}
+        marks={marks}
+        onEditNote={(note) => setNoteTarget({ ...note, note })}
+      />
+      {noteTarget && <NoteEditor target={noteTarget} onClose={() => setNoteTarget(null)} />}
     </div>
   );
 }

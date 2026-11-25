@@ -1,5 +1,5 @@
-import { BOOKS, getBook } from '../../bible/books';
-import type { Position } from '../lastPosition';
+import { BOOKS, getBook } from './books';
+import type { Position } from '../ui/lastPosition';
 
 export function parseChapterParams(bookParam?: string, chapterParam?: string): Position | null {
   if (!bookParam || !chapterParam || !/^\d+$/.test(bookParam) || !/^\d+$/.test(chapterParam)) return null;

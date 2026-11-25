@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { BookIcon, HomeIcon, SearchIcon } from './Icons';
+import { BookIcon, HomeIcon, NotesIcon, ProgressIcon, SearchIcon } from './Icons';
 import { ReadingSettings } from './ReadingSettings';
 
 export function Layout({ searchBar }: { searchBar?: ReactNode }) {
@@ -22,6 +22,14 @@ export function Layout({ searchBar }: { searchBar?: ReactNode }) {
         <NavLink to="/busca" className="only-mobile">
           <SearchIcon />
           <span>Buscar</span>
+        </NavLink>
+        <NavLink to="/progresso">
+          <ProgressIcon />
+          <span>Progresso</span>
+        </NavLink>
+        <NavLink to="/notas">
+          <NotesIcon />
+          <span>Notas</span>
         </NavLink>
         <ReadingSettings />
       </nav>

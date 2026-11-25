@@ -1,14 +1,31 @@
 import { useState } from 'react';
+import type { ChapterMarks } from '../../data/marks';
+import type { Note } from '../../data/types';
+import { noteReference } from './NoteEditor';
 
-const TABS = [
-  { id: 'contexto', label: 'Contexto', body: 'Contexto em preparação.' },
-  { id: 'notas', label: 'Minhas notas', body: 'Disponível em breve.' },
-  { id: 'marcacoes', label: 'Marcações', body: 'Disponível em breve.' },
-] as const;
+type Tab = 'contexto' | 'notas' | 'marcacoes';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'contexto', label: 'Contexto' },
+  { id: 'notas', label: 'Minhas notas' },
+  { id: 'marcacoes', label: 'Marcações' },
+];
 
-export function SidePanel({ open, onClose }: { open: boolean; onClose(): void }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('contexto');
-  const current = TABS.find((t) => t.id === tab)!;
+interface Props {
+  open: boolean;
+  onClose(): void;
+  chapter: number;
+  notes: Note[];
+  marks: ChapterMarks;
+  onEditNote(note: Note): void;
+}
+
+export function SidePanel({ open, onClose, chapter, notes, marks, onEditNote }: Props) {
+  const [tab, setTab] = useState<Tab>('contexto');
+  const markItems = [
+    ...[...marks.highlights].map(([verse, color]) => ({ verse, label: `${chapter}:${verse} — ${color}` })),
+    ...[...marks.favorites].map((verse) => ({ verse, label: `${chapter}:${verse} — favorito` })),
+  ].sort((a, b) => a.verse - b.verse);
+
   return (
     <aside className={`side-panel${open ? ' open' : ''}`} aria-label="Painel de estudo">
       <div className="sheet-grip only-mobile" aria-hidden="true" />
@@ -30,7 +47,32 @@ export function SidePanel({ open, onClose }: { open: boolean; onClose(): void })
         </button>
       </div>
       <div className="panel-body" id="panel-body" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        <p className="muted">{current.body}</p>
+        {tab === 'contexto' && <p className="muted">Contexto em preparação.</p>}
+        {tab === 'notas' &&
+          (notes.length === 0 ? (
+            <p className="muted">Nenhuma anotação neste capítulo.</p>
+          ) : (
+            <ul className="panel-list">
+              {notes.map((n) => (
+                <li key={n.id}>
+                  <button type="button" className="note-item" onClick={() => onEditNote(n)}>
+                    <span className="note-ref">{noteReference(n)}</span>
+                    <span className="note-text">{n.text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ))}
+        {tab === 'marcacoes' &&
+          (markItems.length === 0 ? (
+            <p className="muted">Nenhuma marcação neste capítulo.</p>
+          ) : (
+            <ul className="panel-list">
+              {markItems.map((m) => (
+                <li key={m.label}>{m.label}</li>
+              ))}
+            </ul>
+          ))}
       </div>
     </aside>
   );

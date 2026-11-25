@@ -27,3 +27,14 @@ export const SearchIcon = () => (
     <path d="m20 20-3.5-3.5" />
   </svg>
 );
+export const ProgressIcon = () => (
+  <svg {...base}>
+    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+  </svg>
+);
+export const NotesIcon = () => (
+  <svg {...base}>
+    <path d="M5 3h10l4 4v14H5z" />
+    <path d="M9 12h6M9 16h6" />
+  </svg>
+);

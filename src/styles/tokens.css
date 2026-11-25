@@ -18,6 +18,11 @@
   --reading-size: 1.125rem;
   --reading-line: 1.7;
   --radius: 10px;
+  --hl-amarelo: #FDE68A;
+  --hl-verde: #BBF7D0;
+  --hl-azul: #BFDBFE;
+  --hl-rosa: #FBCFE8;
+  --hl-roxo: #DDD6FE;
   color-scheme: light;
 }
 
@@ -35,5 +40,10 @@
   --badge-debated: #fbbf24;
   --badge-hypothesis: #c4b5fd;
   --danger: #f87171;
+  --hl-amarelo: #4A3B0E;
+  --hl-verde: #173D24;
+  --hl-azul: #1E3A5F;
+  --hl-rosa: #5B2340;
+  --hl-roxo: #3F2E66;
   color-scheme: dark;
 }
